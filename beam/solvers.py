@@ -1,14 +1,5 @@
 import numpy as np
 
-def remontee(U, b):
-    x = np.zeros(len(b))
-    for i in range(len(b) -1 , -1, -1):
-        s = 0
-        for k in range(i + 1, len(b)):
-            s += U[i][k] * x[k]
-        x[i] = (b[i] - s) / U[i][i]
-    return (x)
-
 def gauss_pivot(A, b):
     A1 = A.astype(float)
     b1 = b.astype(float)
@@ -29,3 +20,68 @@ def gauss_pivot(A, b):
             A1[j , i:] = A1[j, i:] - (coeff * A1[i, i:])
             b1[j] = b1[j] - (coeff * b1[i])
     return A1, b1
+
+def remontee(U, b):
+    x = np.zeros(len(b))
+    for i in range(len(b) -1 , -1, -1):
+        s = 0
+        for k in range(i + 1, len(b)):
+            s += U[i][k] * x[k]
+        x[i] = (b[i] - s) / U[i][i]
+    return (x)
+
+def gauss(A, b):
+    A1, b1 = gauss_pivot(A, b)
+    x = remontee(A1, b1)
+    return (x)
+
+def cholesky_band(B):
+    p = B.shape[0] - 1
+    n = B.shape[1]
+    L = np.zeros_like(B, dtype=float)
+
+    for j in range(n):
+        s = 0.0
+        for d in range(1, min(p, j) + 1):
+            s += L[d, j - d] ** 2
+        L[0, j] = np.sqrt(B[0, j] - s)
+
+        for k in range(1, min(p, n - 1 - j) + 1):
+            s = 0.0
+            for d in range(1, min(p - k, j) + 1):
+                s += L[k + d, j - d] * L[d, j - d]
+            L[k, j] = (B[k, j] - s) / L[0, j]
+
+    return L
+
+def descente_band(L, b):
+    p = L.shape[0] - 1
+    n = len(b)
+    y = np.zeros(n, dtype=float)
+
+    for i in range(n):
+        s = 0.0
+        for m in range(max(0, i - p), i):
+            s += L[i - m, m] * y[m]
+        y[i] = (b[i] - s) / L[0, i]
+
+    return y
+
+def remontee_band(L, y):
+    p = L.shape[0] - 1
+    n = len(y)
+    x = np.zeros(n, dtype=float)
+
+    for i in range(n - 1, -1, -1):
+        s = 0.0
+        for m in range(i + 1, min(n, i + p + 1)):
+            s += L[m - i, i] * x[m]
+        x[i] = (y[i] - s) / L[0, i]
+
+    return x
+
+def solve_cholesky_band(B, b):
+    L = cholesky_band(B)
+    y = descente_band(L, b)
+    return remontee_band(L, y)
+
