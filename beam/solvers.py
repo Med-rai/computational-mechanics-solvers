@@ -85,3 +85,21 @@ def solve_cholesky_band(B, b):
     y = descente_band(L, b)
     return remontee_band(L, y)
 
+def gradient_conjugue(A, b, x0, max_iteration, e):
+    rk = b - A @ x0
+    pk = rk
+    xk = x0.astype(float).copy()
+
+    for i in range(max_iteration):
+        Apk = A @ pk
+        ak = (rk @ rk) / (pk @ ( Apk))
+        xk = xk + ak * pk
+        old_r = rk @ rk
+        rk = rk - ak *( Apk)
+        B = rk @ rk/(old_r)
+        pk = rk + B * pk
+
+        if np.linalg.norm(rk) < e:
+            break
+        
+    return (xk, i + 1)
