@@ -103,3 +103,57 @@ def gradient_conjugue(A, b, x0, max_iteration, e):
             break
         
     return (xk, i + 1)
+
+
+def puissance_inverse(A, x0, max_iteration , e):
+    val_p_old = 0
+    xk = x0
+    val_p = 0
+    A_l = cholesky_band(A)
+    for i in range(max_iteration):
+        yk = remontee_band(A_l, descente_band(A_l, xk))
+        norme_yk = np.linalg.norm(yk)
+        if (norme_yk == 0 ):
+            print("algo s'arrete car norme de Yk nulle")
+            break
+        val_p_old = val_p
+        val_p = xk @ yk
+        xk = yk / (norme_yk)
+        if (abs(val_p - val_p_old) <= e):
+            print("tolerance atteinte")
+            break
+    return (1 / val_p, xk, i + 1)
+
+
+        
+def puissance_inverse_deflation(A, max_iteration , e, nb_mode):
+    p = []
+    vecteurs = []
+    A_l = cholesky_band(A)
+    n = A.shape[1]
+
+    for j in range(nb_mode):
+        np.random.seed(0)       
+        x0 = np.random.randn(n)
+        xk = x0 / np.linalg.norm(x0)
+        val_p_old = 0
+        val_p = 0
+        for i in range(max_iteration):
+            yk = remontee_band(A_l, descente_band(A_l, xk))
+            for vk in vecteurs:
+                yk -= (vk @ yk) * (vk)
+            norme_yk = np.linalg.norm(yk)
+            if (norme_yk == 0 ):
+                print("algo s'arrete car norme de Yk nulle")
+                break
+            val_p_old = val_p
+            val_p = xk @ yk
+            xk = yk / (norme_yk)
+            if (abs(val_p - val_p_old) <= e):
+                print("tolerance atteinte")
+                break
+        vecteurs.append(xk)
+        p.append(1/val_p)
+    return (p, vecteurs)
+
+    
